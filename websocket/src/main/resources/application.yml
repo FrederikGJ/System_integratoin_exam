@@ -1,0 +1,37 @@
+# Konfiguration af WebSocket-API'et.
+# Standardværdierne for databasen passer til den fælles container i db/ (se db/.env.example)
+# og kan overstyres med miljøvariabler af samme navn, fx POSTGRES_PORT=5433.
+
+server:
+  port: 8085
+
+spring:
+  application:
+    name: websocket
+  datasource:
+    # currentSchema gør, at API'et kun ser og skriver i sit eget schema "websocket".
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:auction}?currentSchema=websocket
+    username: ${POSTGRES_USER:auction}
+    password: ${POSTGRES_PASSWORD:auction}
+  sql:
+    init:
+      # Schema, tabeller og seed-data oprettes ved hver opstart. Begge scripts er idempotente.
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:database/01_schema.sql
+      data-locations: classpath:database/02_seed.sql
+  jackson:
+    mapper:
+      # Felterne i svarene kommer i den rækkefølge, de står i koden, med "type" først.
+      sort-properties-alphabetically: false
+
+bidding:
+  # Websider fra andre origins end disse får HTTP 403 på handshaket (beskyttelse mod Cross-Site WebSocket Hijacking).
+  # Klienter uden Origin-header, fx Postman, er ikke browsere og bliver ikke afvist.
+  allowed-origins:
+    - http://localhost:8085
+    - http://127.0.0.1:8085
+  # Største tilladte besked i tegn. Større beskeder lukker forbindelsen med kode 1009.
+  maximum-message-length: 4096
+  # Forbindelser uden trafik i så lang tid bliver lukket af serveren.
+  idle-timeout: 30m
