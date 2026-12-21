@@ -1,2 +1,192 @@
-# Lokale miljøvariabler og hemmeligheder
+# .gitignore for hele projektet: 6 Java/Spring-API'er, ETL, frontend (HTML/CSS/JS) og db.
+# Mønstre uden "/" foran gælder i alle undermapper, så de dækker hver API-mappe.
+
+# ---------------------------------------------------------------
+# Hemmeligheder (det vigtigste afsnit)
+# ---------------------------------------------------------------
+# Miljøvariabler. Skabeloner som .env.example må gerne committes.
 .env
+.env.*
+*.env
+!.env.example
+!*.env.example
+
+# Private nøgler, certifikater og keystores (fx JWT-signeringsnøgler og TLS)
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.truststore
+id_rsa*
+id_ed25519*
+
+# Lokale Spring-profiler med egne passwords/nøgler.
+# Læg fælles, ufarlige standardværdier i application.yml/.properties i stedet.
+application-local.*
+application-secret*.*
+secrets/
+credentials.json
+
+# ---------------------------------------------------------------
+# Java
+# ---------------------------------------------------------------
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# Wrapper-jars skal med, så alle kan bygge uden at installere Maven/Gradle
+!**/.mvn/wrapper/maven-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# ---------------------------------------------------------------
+# Maven (inkl. genereret kode fra protobuf/gRPC og WSDL/SOAP i target/)
+# ---------------------------------------------------------------
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+
+# ---------------------------------------------------------------
+# Gradle (hvis nogen af API'erne bruger det)
+# ---------------------------------------------------------------
+.gradle/
+.kotlin/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# ---------------------------------------------------------------
+# Spring Boot
+# ---------------------------------------------------------------
+HELP.md
+
+# ---------------------------------------------------------------
+# IDE'er
+# ---------------------------------------------------------------
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+# VS Code (og Java-udvidelsens Eclipse-filer)
+.vscode/
+.history/
+
+# Eclipse / Spring Tools
+.apt_generated/
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+# NetBeans
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# ---------------------------------------------------------------
+# Frontend (hvis der kommer npm-værktøjer som live-server eller linter)
+# ---------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.eslintcache
+
+# ---------------------------------------------------------------
+# Logs, lokale databaser og dumps
+# ---------------------------------------------------------------
+*.log
+logs/
+*.mv.db
+*.trace.db
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+
+# ---------------------------------------------------------------
+# Docker
+# ---------------------------------------------------------------
+# Personlige tilpasninger af docker-compose.yml
+docker-compose.override.yml
+compose.override.yml
+
+# ---------------------------------------------------------------
+# Afleveringen: zip-filen til Itslearning skal ikke i repoet
+# ---------------------------------------------------------------
+*.zip
+*.tar.gz
+*.7z
+*.rar
+
+# ---------------------------------------------------------------
+# Styresystemer (Windows, macOS, Linux)
+# ---------------------------------------------------------------
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+.directory
+.Trash-*
+.nfs*
+
+# ---------------------------------------------------------------
+# Editor-rester og backupfiler (fx fra "sed -i.bak", se AGENTS.md)
+# ---------------------------------------------------------------
+*.bak
+*.orig
+*.swp
+*.swo
+*~
+
+# ---------------------------------------------------------------
+# AI-værktøjer: personlige, lokale indstillinger
+# De fælles regler står i AGENTS.md, som altid skal med i git.
+# ---------------------------------------------------------------
+# Claude Code
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Cursor (mcp.json kan indeholde API-nøgler)
+.cursor/
+.cursorrules
+.cursorignore
+.cursorindexingignore
+
+# Codex (AGENTS.override.md er en personlig overstyring af AGENTS.md)
+.codex/
+AGENTS.override.md
