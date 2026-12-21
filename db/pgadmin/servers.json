@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "auction (lokal)",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "auction",
+      "Username": "auction",
+      "SSLMode": "prefer"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+# Lokal udviklingsdatabase: PostgreSQL + pgAdmin i hver sin container.
+# Start:  docker compose up -d   (kør fra db/-mappen)
+# Stop:   docker compose down    (data bevares i volumes)
+# Nulstil: docker compose down -v (sletter alt data)
+
+name: auction-db
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: auction-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-auction}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-auction}
+      POSTGRES_DB: ${POSTGRES_DB:-auction}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgadmin:
+    image: dpage/pgadmin4:9
+    container_name: auction-pgadmin
+    environment:
+      # Desktop-mode: intet login i browseren. Email/password kræves kun af imaget for at starte.
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  pgadmin-data:
