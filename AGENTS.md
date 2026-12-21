@@ -27,3 +27,20 @@ Variabel- og funktionsnavne skal kunne forstås af en reviewer uden at læse res
 | `n = 1`    | `number = 1`           |
 | `b`        | `highest_bid`          |
 | `calc()`   | `calculate_shard_id()` |
+
+## 4. sed-kommandoer i to versioner
+
+Gruppen bruger både Windows, macOS og Linux. Når du skriver en `sed`-kommando eller et script, der bruger `sed`, skal den altid komme i to versioner:
+
+- **macOS/Linux:** skal virke med både GNU sed (Linux) og BSD sed (macOS). De to opfører sig forskelligt med `-i`, så skriv `-i.bak` og slet backup-filen bagefter.
+- **Windows:** PowerShell, som har `-replace` i stedet for `sed`.
+
+```bash
+# macOS/Linux
+sed -i.bak 's/localhost/db/g' config.txt && rm config.txt.bak
+```
+
+```powershell
+# Windows (PowerShell)
+(Get-Content config.txt) -replace 'localhost', 'db' | Set-Content config.txt
+```
