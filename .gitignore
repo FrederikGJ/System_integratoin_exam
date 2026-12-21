@@ -190,3 +190,8 @@ CLAUDE.local.md
 # Codex (AGENTS.override.md er en personlig overstyring af AGENTS.md)
 .codex/
 AGENTS.override.md
+
+# ---------------------------------------------------------------
+# Personlige noter og udviklingsplaner (deles ikke med gruppen)
+# ---------------------------------------------------------------
+fgj_notes/
