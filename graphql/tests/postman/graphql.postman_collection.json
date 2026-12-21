@@ -1,0 +1,1442 @@
+{
+	"info": {
+		"_postman_id": "03e5c35a-8d06-4784-8bb5-fac21569e9f4",
+		"name": "GraphQL-API: watchlists og sælgeranmeldelser",
+		"description": "Positive (P) og negative (N) tests til GraphQL-API'et i mappen graphql/.\n\nKør hele collectionen fra toppen mod frisk seed-data (se README.md i samme mappe). P3 gemmer tokenet i variablen {{token}}, som de næste requests sender i headeren Authorization: Bearer {{token}}.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Positive tests",
+			"description": "P1 til P8. Skal køres i rækkefølge.",
+			"item": [
+				{
+					"name": "P1a: sellers med søgning, side 1",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"3 sælgere matcher søgningen\", () => pm.expect(body.data.sellers.totalCount).to.eql(3));",
+									"pm.test(\"Side 1 har de to første sælgere\", () => {",
+									"    const names = body.data.sellers.edges.map(edge => edge.node.name);",
+									"    pm.expect(names).to.eql([\"Retro Møbler\", \"Cykelkælderen\"]);",
+									"});",
+									"pm.test(\"Der er en næste side\", () => pm.expect(body.data.sellers.pageInfo.hasNextPage).to.be.true);",
+									"pm.test(\"endCursor er cursoren for sidens sidste sælger\", () => {",
+									"    pm.expect(body.data.sellers.pageInfo.endCursor).to.eql(body.data.sellers.edges[1].cursor);",
+									"});",
+									"pm.test(\"Svaret har Content-Security-Policy og nosniff\", () => {",
+									"    pm.expect(pm.response.headers.get(\"Content-Security-Policy\")).to.eql(\"default-src 'none'; frame-ancestors 'none'; base-uri 'none'\");",
+									"    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
+									"});",
+									"pm.collectionVariables.set(\"endCursor\", body.data.sellers.pageInfo.endCursor);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query SellersPage($search: String, $first: Int, $after: String) {\n  sellers(search: $search, first: $first, after: $after) {\n    totalCount\n    pageInfo {\n      hasNextPage\n      endCursor\n    }\n    edges {\n      cursor\n      node {\n        id\n        name\n      }\n    }\n  }\n}",
+								"variables": "{\n  \"search\": \"st\",\n  \"first\": 2\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Åben query med søgning og cursor-pagination. Gemmer endCursor i variablen {{endCursor}} til P1b."
+					},
+					"response": []
+				},
+				{
+					"name": "P1b: sellers med søgning, side 2 via endCursor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"totalCount er stadig 3\", () => pm.expect(body.data.sellers.totalCount).to.eql(3));",
+									"pm.test(\"Side 2 har den sidste sælger\", () => {",
+									"    const names = body.data.sellers.edges.map(edge => edge.node.name);",
+									"    pm.expect(names).to.eql([\"Galleri Nord\"]);",
+									"});",
+									"pm.test(\"Der er ingen næste side\", () => pm.expect(body.data.sellers.pageInfo.hasNextPage).to.be.false);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query SellersPage($search: String, $first: Int, $after: String) {\n  sellers(search: $search, first: $first, after: $after) {\n    totalCount\n    pageInfo {\n      hasNextPage\n      endCursor\n    }\n    edges {\n      cursor\n      node {\n        id\n        name\n      }\n    }\n  }\n}",
+								"variables": "{\n  \"search\": \"st\",\n  \"first\": 2,\n  \"after\": \"{{endCursor}}\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Henter næste side ved at sende {{endCursor}} fra P1a som after."
+					},
+					"response": []
+				},
+				{
+					"name": "P2a: seller(id) med anmeldelser og gennemsnit",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"Sælgeren er Retro Møbler\", () => pm.expect(body.data.seller.name).to.eql(\"Retro Møbler\"));",
+									"pm.test(\"Gennemsnittet af 5 og 4 er 4.5\", () => pm.expect(body.data.seller.averageRating).to.eql(4.5));",
+									"pm.test(\"Sælgeren har 2 anmeldelser\", () => {",
+									"    pm.expect(body.data.seller.reviewCount).to.eql(2);",
+									"    pm.expect(body.data.seller.reviews.map(review => review.authorName)).to.eql([\"bo\", \"clara\"]);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query SellerWithReviews($id: ID!) {\n  seller(id: $id) {\n    id\n    name\n    description\n    averageRating\n    reviewCount\n    reviews {\n      id\n      rating\n      comment\n      authorName\n      createdAt\n    }\n  }\n}",
+								"variables": "{\n  \"id\": \"1\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Åben query, der henter én sælger med anmeldelser. averageRating og reviewCount udregnes af databasen."
+					},
+					"response": []
+				},
+				{
+					"name": "P2b: to sælgere med alias og fragment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"Aliaset firstSeller er Retro Møbler\", () => pm.expect(body.data.firstSeller.name).to.eql(\"Retro Møbler\"));",
+									"pm.test(\"Aliaset secondSeller er Cykelkælderen\", () => pm.expect(body.data.secondSeller.name).to.eql(\"Cykelkælderen\"));",
+									"pm.test(\"Fragmentets felter er med for begge\", () => {",
+									"    pm.expect(body.data.firstSeller).to.have.all.keys(\"name\", \"averageRating\", \"reviewCount\");",
+									"    pm.expect(body.data.secondSeller).to.have.all.keys(\"name\", \"averageRating\", \"reviewCount\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query CompareSellers($firstId: ID!, $secondId: ID!) {\n  firstSeller: seller(id: $firstId) {\n    ...sellerSummary\n  }\n  secondSeller: seller(id: $secondId) {\n    ...sellerSummary\n  }\n}\n\nfragment sellerSummary on Seller {\n  name\n  averageRating\n  reviewCount\n}",
+								"variables": "{\n  \"firstId\": \"1\",\n  \"secondId\": \"2\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Aliaserne firstSeller og secondSeller henter feltet seller to gange i ét kald, og fragmentet sellerSummary genbruger feltlisten."
+					},
+					"response": []
+				},
+				{
+					"name": "P3: login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"login giver et token på 43 tegn\", () => pm.expect(body.data.login).to.match(/^[A-Za-z0-9_-]{43}$/));",
+									"pm.test(\"Svaret sætter ingen cookie\", () => pm.expect(pm.response.headers.has(\"Set-Cookie\")).to.be.false);",
+									"pm.collectionVariables.set(\"token\", body.data.login);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Login($username: String!, $password: String!) {\n  login(username: $username, password: $password)\n}",
+								"variables": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Logger ind som {{username}} og gemmer tokenet i variablen {{token}}. De næste requests sender det i headeren Authorization: Bearer {{token}}."
+					},
+					"response": []
+				},
+				{
+					"name": "P4: me { watchlist }",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"me er den bruger, der loggede ind\", () => pm.expect(body.data.me.username).to.eql(pm.collectionVariables.get(\"username\")));",
+									"pm.test(\"Watchlisten har auktion 2 fra seed-data\", () => {",
+									"    pm.expect(body.data.me.watchlist.map(entry => entry.auction.id)).to.eql([\"2\"]);",
+									"    pm.expect(body.data.me.watchlist[0].auction.seller.name).to.eql(\"Cykelkælderen\");",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query MyWatchlist {\n  me {\n    id\n    username\n    watchlist {\n      addedAt\n      auction {\n        id\n        title\n        seller {\n          name\n        }\n      }\n    }\n  }\n}",
+								"variables": ""
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Den indloggede brugers egen watchlist. Kræver token."
+					},
+					"response": []
+				},
+				{
+					"name": "P5: addToWatchlist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"Auktion 1 er sat på watchlisten\", () => {",
+									"    pm.expect(body.data.addToWatchlist.auction.id).to.eql(\"1\");",
+									"    pm.expect(body.data.addToWatchlist.auction.title).to.eql(\"Teaktræsskænk fra 1960'erne\");",
+									"});",
+									"pm.test(\"addedAt er et tidspunkt i ISO 8601\", () => pm.expect(new Date(body.data.addToWatchlist.addedAt).getTime()).to.be.a(\"number\").and.not.NaN);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation AddToWatchlist($auctionId: ID!) {\n  addToWatchlist(auctionId: $auctionId) {\n    addedAt\n    auction {\n      id\n      title\n    }\n  }\n}",
+								"variables": "{\n  \"auctionId\": \"1\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation kun for indloggede: sætter auktion 1 på watchlisten."
+					},
+					"response": []
+				},
+				{
+					"name": "P6: createSellerReview med nyt averageRating",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl (kræver frisk seed-data, se README)\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"Anmeldelsen er gemt med brugeren som forfatter\", () => {",
+									"    pm.expect(body.data.createSellerReview.rating).to.eql(3);",
+									"    pm.expect(body.data.createSellerReview.authorName).to.eql(pm.collectionVariables.get(\"username\"));",
+									"});",
+									"pm.test(\"Gennemsnittet af 5, 4 og 3 er 4\", () => pm.expect(body.data.createSellerReview.seller.averageRating).to.eql(4));",
+									"pm.test(\"Sælgeren har nu 3 anmeldelser\", () => pm.expect(body.data.createSellerReview.seller.reviewCount).to.eql(3));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateSellerReview($input: CreateSellerReviewInput!) {\n  createSellerReview(input: $input) {\n    id\n    rating\n    comment\n    authorName\n    createdAt\n    seller {\n      id\n      averageRating\n      reviewCount\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"sellerId\": \"1\",\n    \"rating\": 3,\n    \"comment\": \"Pæn skænk, men den havde flere ridser end på billederne.\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Mutation kun for indloggede: opretter en anmeldelse af sælger 1 og læser sælgerens nye gennemsnit i samme kald (write-then-read)."
+					},
+					"response": []
+				},
+				{
+					"name": "P7: removeFromWatchlist",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"Auktionen blev fjernet\", () => pm.expect(body.data.removeFromWatchlist).to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation RemoveFromWatchlist($auctionId: ID!) {\n  removeFromWatchlist(auctionId: $auctionId)\n}",
+								"variables": "{\n  \"auctionId\": \"1\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Fjerner auktion 1 fra watchlisten igen, så watchlisten er som før P5."
+					},
+					"response": []
+				},
+				{
+					"name": "P8: logout",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"logout giver true\", () => pm.expect(body.data.logout).to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Logout {\n  logout\n}",
+								"variables": ""
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Tilbagekalder det token, kaldet er lavet med. {{token}} bliver stående, så N5 kan vise, at det ikke virker mere."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Negative tests",
+			"description": "N1 til N16 (N6, udløbet token, findes kun som JUnit-test). Skal køres efter de positive tests.",
+			"item": [
+				{
+					"name": "N1: login med forkert password",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er INVALID_CREDENTIALS\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"INVALID_CREDENTIALS\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);",
+									"",
+									"pm.test(\"Beskeden afslører ikke, om brugeren findes\", () => pm.expect(body.errors[0].message).to.eql(\"Forkert brugernavn eller password\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Login($username: String!, $password: String!) {\n  login(username: $username, password: $password)\n}",
+								"variables": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"forkert-password\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Forkert password giver INVALID_CREDENTIALS og intet token."
+					},
+					"response": []
+				},
+				{
+					"name": "N2: login med ukendt bruger",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er INVALID_CREDENTIALS\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"INVALID_CREDENTIALS\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);",
+									"",
+									"pm.test(\"Samme besked som ved forkert password\", () => pm.expect(body.errors[0].message).to.eql(\"Forkert brugernavn eller password\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Login($username: String!, $password: String!) {\n  login(username: $username, password: $password)\n}",
+								"variables": "{\n  \"username\": \"findes-ikke\",\n  \"password\": \"{{password}}\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "En ukendt bruger giver præcis samme fejl som et forkert password."
+					},
+					"response": []
+				},
+				{
+					"name": "N3: beskyttet mutation uden token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er UNAUTHENTICATED\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"UNAUTHENTICATED\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);",
+									"",
+									"pm.test(\"Fejlen peger på feltet addToWatchlist\", () => pm.expect(body.errors[0].path).to.eql([\"addToWatchlist\"]));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation AddToWatchlist($auctionId: ID!) {\n  addToWatchlist(auctionId: $auctionId) {\n    addedAt\n    auction {\n      id\n      title\n    }\n  }\n}",
+								"variables": "{\n  \"auctionId\": \"3\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "addToWatchlist uden Authorization-header giver UNAUTHENTICATED."
+					},
+					"response": []
+				},
+				{
+					"name": "N4: beskyttet mutation med ugyldigt token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er UNAUTHENTICATED\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"UNAUTHENTICATED\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation AddToWatchlist($auctionId: ID!) {\n  addToWatchlist(auctionId: $auctionId) {\n    addedAt\n    auction {\n      id\n      title\n    }\n  }\n}",
+								"variables": "{\n  \"auctionId\": \"3\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Et token, som API'et ikke har udstedt, giver UNAUTHENTICATED."
+					},
+					"response": []
+				},
+				{
+					"name": "N5: token brugt efter logout",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er UNAUTHENTICATED\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"UNAUTHENTICATED\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query MyWatchlist {\n  me {\n    id\n    username\n    watchlist {\n      addedAt\n      auction {\n        id\n        title\n        seller {\n          name\n        }\n      }\n    }\n  }\n}",
+								"variables": ""
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "{{token}} blev tilbagekaldt i P8 og giver derfor UNAUTHENTICATED. Kør P3 og P8 først."
+					},
+					"response": []
+				},
+				{
+					"name": "Forberedelse: login igen til N7 til N12",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"login giver et token på 43 tegn\", () => pm.expect(body.data.login).to.match(/^[A-Za-z0-9_-]{43}$/));",
+									"pm.test(\"Svaret sætter ingen cookie\", () => pm.expect(pm.response.headers.has(\"Set-Cookie\")).to.be.false);",
+									"pm.collectionVariables.set(\"token\", body.data.login);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Login($username: String!, $password: String!) {\n  login(username: $username, password: $password)\n}",
+								"variables": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Logger ind igen og gemmer et nyt token i {{token}}, fordi det gamle blev tilbagekaldt i P8."
+					},
+					"response": []
+				},
+				{
+					"name": "N7: rating uden for 1 til 5",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er VALIDATION_ERROR\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"VALIDATION_ERROR\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateSellerReview($input: CreateSellerReviewInput!) {\n  createSellerReview(input: $input) {\n    id\n    rating\n    comment\n    authorName\n    createdAt\n    seller {\n      id\n      averageRating\n      reviewCount\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"sellerId\": \"3\",\n    \"rating\": 6,\n    \"comment\": \"Alt for god til kun fem stjerner.\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "rating 6 giver VALIDATION_ERROR, og ingenting bliver gemt."
+					},
+					"response": []
+				},
+				{
+					"name": "N8a: addToWatchlist med ukendt auktion",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er NOT_FOUND\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"NOT_FOUND\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation AddToWatchlist($auctionId: ID!) {\n  addToWatchlist(auctionId: $auctionId) {\n    addedAt\n    auction {\n      id\n      title\n    }\n  }\n}",
+								"variables": "{\n  \"auctionId\": \"9999\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Auktion 9999 findes ikke og giver NOT_FOUND."
+					},
+					"response": []
+				},
+				{
+					"name": "N8b: createSellerReview med ukendt sælger",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er NOT_FOUND\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"NOT_FOUND\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateSellerReview($input: CreateSellerReviewInput!) {\n  createSellerReview(input: $input) {\n    id\n    rating\n    comment\n    authorName\n    createdAt\n    seller {\n      id\n      averageRating\n      reviewCount\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"sellerId\": \"9999\",\n    \"rating\": 4,\n    \"comment\": \"Fin handel.\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Sælger 9999 findes ikke og giver NOT_FOUND."
+					},
+					"response": []
+				},
+				{
+					"name": "N9: auktion allerede på watchlisten",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er ALREADY_EXISTS\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"ALREADY_EXISTS\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation AddToWatchlist($auctionId: ID!) {\n  addToWatchlist(auctionId: $auctionId) {\n    addedAt\n    auction {\n      id\n      title\n    }\n  }\n}",
+								"variables": "{\n  \"auctionId\": \"2\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Auktion 2 står på annas watchlist i seed-data. At tilføje den igen giver ALREADY_EXISTS."
+					},
+					"response": []
+				},
+				{
+					"name": "N10: anden anmeldelse af samme sælger",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er ALREADY_EXISTS\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"ALREADY_EXISTS\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateSellerReview($input: CreateSellerReviewInput!) {\n  createSellerReview(input: $input) {\n    id\n    rating\n    comment\n    authorName\n    createdAt\n    seller {\n      id\n      averageRating\n      reviewCount\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"sellerId\": \"2\",\n    \"rating\": 5,\n    \"comment\": \"Jeg har ændret mening.\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "anna har anmeldt sælger 2 i seed-data. En bruger kan kun anmelde hver sælger én gang, så svaret er ALREADY_EXISTS."
+					},
+					"response": []
+				},
+				{
+					"name": "N11a: SQL injection i search",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"Injektionen finder ingen sælgere\", () => {",
+									"    pm.expect(body.data.sellers.totalCount).to.eql(0);",
+									"    pm.expect(body.data.sellers.edges).to.be.empty;",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query SellersPage($search: String, $first: Int, $after: String) {\n  sellers(search: $search, first: $first, after: $after) {\n    totalCount\n    pageInfo {\n      hasNextPage\n      endCursor\n    }\n    edges {\n      cursor\n      node {\n        id\n        name\n      }\n    }\n  }\n}",
+								"variables": "{\n  \"search\": \"' OR '1'='1\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Søgeteksten sendes til databasen som en parameter i et prepared statement. Den bliver derfor søgt som almindelig tekst og finder ingenting."
+					},
+					"response": []
+				},
+				{
+					"name": "N11b: SQL injection i username",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er INVALID_CREDENTIALS\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"INVALID_CREDENTIALS\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation Login($username: String!, $password: String!) {\n  login(username: $username, password: $password)\n}",
+								"variables": "{\n  \"username\": \"{{username}}' OR '1'='1\",\n  \"password\": \"{{password}}\"\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Brugernavnet sendes også som en parameter, så injektionen kan ikke omgå password-tjekket."
+					},
+					"response": []
+				},
+				{
+					"name": "N12: <script> i comment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Ingen fejl (kræver frisk seed-data, se README)\", () => pm.expect(body.errors).to.be.undefined);",
+									"pm.test(\"Kommentaren er HTML-escapet\", () => {",
+									"    pm.expect(body.data.createSellerReview.comment).to.eql(\"&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;\");",
+									"});",
+									"pm.test(\"Svaret indeholder ikke <script>\", () => pm.expect(pm.response.text()).to.not.include(\"<script>\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "mutation CreateSellerReview($input: CreateSellerReviewInput!) {\n  createSellerReview(input: $input) {\n    id\n    rating\n    comment\n    authorName\n    createdAt\n    seller {\n      id\n      averageRating\n      reviewCount\n    }\n  }\n}",
+								"variables": "{\n  \"input\": {\n    \"sellerId\": \"4\",\n    \"rating\": 1,\n    \"comment\": \"<script>alert('xss')</script>\"\n  }\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Kommentaren HTML-escapes, før den gemmes. Anmeldelsen bliver oprettet, men <script> kommer tilbage som tekst og kan ikke køre i en browser."
+					},
+					"response": []
+				},
+				{
+					"name": "N13: ukendt felt i query",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"Fejlen er en valideringsfejl fra GraphQL\", () => pm.expect(body.errors[0].extensions.classification).to.eql(\"ValidationError\"));",
+									"pm.test(\"Fejlen nævner det ukendte felt\", () => pm.expect(body.errors[0].message).to.include(\"passwordHash\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query UnknownField {\n  sellers {\n    edges {\n      node {\n        name\n        passwordHash\n      }\n    }\n  }\n}",
+								"variables": ""
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "passwordHash står ikke i skemaet. Valideringen afviser forespørgslen, før noget bliver udført."
+					},
+					"response": []
+				},
+				{
+					"name": "N14a: for dyb query",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er QUERY_TOO_COMPLEX\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"QUERY_TOO_COMPLEX\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query TooDeep {\n  auctions {\n    edges {\n      node {\n        seller {\n          reviews {\n            seller {\n              reviews {\n                seller {\n                  name\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+								"variables": ""
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "Seller og SellerReview peger på hinanden, så en query kan gøres vilkårligt dyb. Dybde 9 er over grænsen på 8 og giver QUERY_TOO_COMPLEX."
+					},
+					"response": []
+				},
+				{
+					"name": "N14b: query pustet op med aliaser",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er QUERY_TOO_COMPLEX\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"QUERY_TOO_COMPLEX\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query AliasFlood {\n  seller0: seller(id: 1) { name }\n  seller1: seller(id: 1) { name }\n  seller2: seller(id: 1) { name }\n  seller3: seller(id: 1) { name }\n  seller4: seller(id: 1) { name }\n  seller5: seller(id: 1) { name }\n  seller6: seller(id: 1) { name }\n  seller7: seller(id: 1) { name }\n  seller8: seller(id: 1) { name }\n  seller9: seller(id: 1) { name }\n  seller10: seller(id: 1) { name }\n  seller11: seller(id: 1) { name }\n  seller12: seller(id: 1) { name }\n  seller13: seller(id: 1) { name }\n  seller14: seller(id: 1) { name }\n  seller15: seller(id: 1) { name }\n  seller16: seller(id: 1) { name }\n  seller17: seller(id: 1) { name }\n  seller18: seller(id: 1) { name }\n  seller19: seller(id: 1) { name }\n  seller20: seller(id: 1) { name }\n  seller21: seller(id: 1) { name }\n  seller22: seller(id: 1) { name }\n  seller23: seller(id: 1) { name }\n  seller24: seller(id: 1) { name }\n  seller25: seller(id: 1) { name }\n  seller26: seller(id: 1) { name }\n  seller27: seller(id: 1) { name }\n  seller28: seller(id: 1) { name }\n  seller29: seller(id: 1) { name }\n  seller30: seller(id: 1) { name }\n  seller31: seller(id: 1) { name }\n  seller32: seller(id: 1) { name }\n  seller33: seller(id: 1) { name }\n  seller34: seller(id: 1) { name }\n  seller35: seller(id: 1) { name }\n  seller36: seller(id: 1) { name }\n  seller37: seller(id: 1) { name }\n  seller38: seller(id: 1) { name }\n  seller39: seller(id: 1) { name }\n  seller40: seller(id: 1) { name }\n  seller41: seller(id: 1) { name }\n  seller42: seller(id: 1) { name }\n  seller43: seller(id: 1) { name }\n  seller44: seller(id: 1) { name }\n  seller45: seller(id: 1) { name }\n  seller46: seller(id: 1) { name }\n  seller47: seller(id: 1) { name }\n  seller48: seller(id: 1) { name }\n  seller49: seller(id: 1) { name }\n  seller50: seller(id: 1) { name }\n}",
+								"variables": ""
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "51 aliaser af seller med ét underfelt er 102 felter. Grænsen er 100, så svaret er QUERY_TOO_COMPLEX."
+					},
+					"response": []
+				},
+				{
+					"name": "N15: form-POST uden JSON (CSRF)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 415 Unsupported Media Type\", () => pm.response.to.have.status(415));",
+									"pm.test(\"Svaret har ingen GraphQL-data\", () => pm.expect(pm.response.text()).to.not.include(\"removeFromWatchlist\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "urlencoded",
+							"urlencoded": [
+								{
+									"key": "query",
+									"value": "mutation { removeFromWatchlist(auctionId: 2) }",
+									"type": "text"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "En HTML-formular på en fremmed side kan kun sende application/x-www-form-urlencoded, multipart/form-data og text/plain. API'et udfører kun application/json, så formularen får HTTP 415, selv med et gyldigt token."
+					},
+					"response": []
+				},
+				{
+					"name": "N16: first over 100",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const body = pm.response.json();",
+									"pm.test(\"HTTP 200: GraphQL-fejl står i body\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Præcis én fejl\", () => pm.expect(body.errors).to.have.lengthOf(1));",
+									"pm.test(\"extensions.code er VALIDATION_ERROR\", () => pm.expect(body.errors[0].extensions.code).to.eql(\"VALIDATION_ERROR\"));",
+									"pm.test(\"Ingen data\", () => pm.expect(body.data).to.not.exist);"
+								]
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "graphql",
+							"graphql": {
+								"query": "query SellersPage($search: String, $first: Int, $after: String) {\n  sellers(search: $search, first: $first, after: $after) {\n    totalCount\n    pageInfo {\n      hasNextPage\n      endCursor\n    }\n    edges {\n      cursor\n      node {\n        id\n        name\n      }\n    }\n  }\n}",
+								"variables": "{\n  \"first\": 101\n}"
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/graphql",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"graphql"
+							]
+						},
+						"description": "first må højst være 100, så en klient ikke kan hente hele tabellen i ét kald."
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"auth": {
+		"type": "noauth"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8083",
+			"type": "string"
+		},
+		{
+			"key": "username",
+			"value": "anna",
+			"type": "string"
+		},
+		{
+			"key": "password",
+			"value": "hemmelig-anna",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "endCursor",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

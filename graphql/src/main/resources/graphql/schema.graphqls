@@ -1,0 +1,142 @@
+schema {
+    query: Query
+    mutation: Mutation
+}
+
+type Query {
+    """
+    Sælgere sorteret efter id. search matcher navn og beskrivelse uden hensyn til store og små bogstaver.
+    first er sidens størrelse (1 til 100), og after er en cursor fra en tidligere side.
+    """
+    sellers(search: String, first: Int = 10, after: String): SellerConnection!
+
+    "Én sælger ud fra id, eller null hvis sælgeren ikke findes."
+    seller(id: ID!): Seller
+
+    """
+    Auktioner sorteret efter id. search matcher titlen uden hensyn til store og små bogstaver.
+    first er sidens størrelse (1 til 100), og after er en cursor fra en tidligere side.
+    """
+    auctions(search: String, first: Int = 10, after: String): AuctionConnection!
+
+    "Den indloggede bruger. Kræver headeren Authorization: Bearer <token>."
+    me: User!
+}
+
+type Mutation {
+    "Logger ind og returnerer et bearer-token. Tokenet vises kun denne ene gang."
+    login(username: String!, password: String!): String!
+
+    "Logger ud ved at tilbagekalde det token, kaldet er lavet med. Kræver login."
+    logout: Boolean!
+
+    "Sætter en auktion på den indloggede brugers watchlist. Kræver login."
+    addToWatchlist(auctionId: ID!): WatchlistEntry!
+
+    """
+    Fjerner en auktion fra den indloggede brugers watchlist. Kræver login.
+    Svaret er true, hvis auktionen blev fjernet, og false, hvis den ikke stod på watchlisten.
+    """
+    removeFromWatchlist(auctionId: ID!): Boolean!
+
+    "Opretter den indloggede brugers anmeldelse af en sælger. En bruger kan anmelde hver sælger én gang. Kræver login."
+    createSellerReview(input: CreateSellerReviewInput!): SellerReview!
+}
+
+"En side af sælgere."
+type SellerConnection {
+    "Antal sælgere, der matcher søgningen, uanset hvor mange der er på siden."
+    totalCount: Int!
+    pageInfo: PageInfo!
+    edges: [SellerEdge!]!
+}
+
+"En sælger sammen med den cursor, der peger på sælgeren."
+type SellerEdge {
+    cursor: String!
+    node: Seller!
+}
+
+"En side af auktioner."
+type AuctionConnection {
+    "Antal auktioner, der matcher søgningen, uanset hvor mange der er på siden."
+    totalCount: Int!
+    pageInfo: PageInfo!
+    edges: [AuctionEdge!]!
+}
+
+"En auktion sammen med den cursor, der peger på auktionen."
+type AuctionEdge {
+    cursor: String!
+    node: Auction!
+}
+
+"Oplysninger om, hvor en side slutter."
+type PageInfo {
+    "true, hvis der er flere resultater efter denne side."
+    hasNextPage: Boolean!
+    "Cursoren for sidens sidste resultat. Send den som after for at hente næste side. null, hvis siden er tom."
+    endCursor: String
+}
+
+"En sælger på auktionsplatformen."
+type Seller {
+    id: ID!
+    name: String!
+    description: String!
+    "Gennemsnittet af sælgerens anmeldelser med to decimaler, eller null hvis sælgeren ikke har nogen anmeldelser."
+    averageRating: Float
+    reviewCount: Int!
+    "Sælgerens anmeldelser med den ældste først."
+    reviews: [SellerReview!]!
+}
+
+"En auktion, som en bruger kan sætte på sin watchlist."
+type Auction {
+    id: ID!
+    title: String!
+    "Startprisen i øre."
+    startingPrice: Int!
+    "Tidspunktet, hvor auktionen slutter, i ISO 8601 (UTC)."
+    endsAt: String!
+    seller: Seller!
+}
+
+"En bruger. Typen kan kun hentes gennem me, så en bruger kan kun se sin egen watchlist."
+type User {
+    id: ID!
+    username: String!
+    "Auktionerne på brugerens watchlist med den senest tilføjede først."
+    watchlist: [WatchlistEntry!]!
+}
+
+"En auktion på en brugers watchlist."
+type WatchlistEntry {
+    auction: Auction!
+    "Tidspunktet, hvor auktionen blev sat på watchlisten, i ISO 8601 (UTC)."
+    addedAt: String!
+}
+
+"En brugers anmeldelse af en sælger."
+type SellerReview {
+    id: ID!
+    "Fra 1 (dårligst) til 5 (bedst)."
+    rating: Int!
+    "Kommentaren er HTML-escapet af serveren, så den kan vises direkte på en webside."
+    comment: String!
+    "Brugernavnet på den, der har skrevet anmeldelsen."
+    authorName: String!
+    "Tidspunktet, hvor anmeldelsen blev oprettet, i ISO 8601 (UTC)."
+    createdAt: String!
+    "Den anmeldte sælger. Her kan sælgerens nye averageRating hentes i samme kald som createSellerReview."
+    seller: Seller!
+}
+
+"Indholdet af en ny anmeldelse."
+input CreateSellerReviewInput {
+    sellerId: ID!
+    "Fra 1 (dårligst) til 5 (bedst)."
+    rating: Int!
+    "Fra 1 til 1000 tegn."
+    comment: String!
+}

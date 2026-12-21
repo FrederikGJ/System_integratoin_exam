@@ -2,6 +2,8 @@
 
 PostgreSQL 18 og pgAdmin 4 i hver sin container. Databasen `auction` starter helt tom, og API'erne opretter selv deres tabeller.
 
+Hvert API holder sig til sit eget schema i databasen, fx `websocket` og `graphql`. I pgAdmin ligger de under **auction (lokal)** → Databases → auction → Schemas. Et enkelt API nulstilles ved at slette dets schema (se API'ets egen README), ikke med `docker compose down -v`.
+
 ## Start og stop
 
 Kør kommandoerne fra `db/`-mappen:
