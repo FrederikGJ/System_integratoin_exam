@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Følg en auktion (SSE)</title>
+    <style>
+        :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.4; }
+        body { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+        h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+        h2 { font-size: 1.05rem; margin: 0 0 0.75rem; }
+        section { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 8px; padding: 1rem; margin-top: 1rem; }
+        label { display: inline-flex; flex-direction: column; font-size: 0.85rem; gap: 0.2rem; margin-right: 0.75rem; }
+        input { font: inherit; padding: 0.35rem 0.5rem; width: 8rem; }
+        button { font: inherit; padding: 0.4rem 0.9rem; margin-top: 0.5rem; cursor: pointer; }
+        dl { display: grid; grid-template-columns: 11rem 1fr; gap: 0.3rem 1rem; margin: 0; }
+        dt { opacity: 0.7; }
+        dd { margin: 0; }
+        #connection-status { font-size: 0.9rem; opacity: 0.8; }
+        #current-price, #countdown { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+        #bid-list { margin: 0; padding-left: 1.2rem; }
+    </style>
+</head>
+<body>
+    <h1>Følg en auktion (SSE)</h1>
+    <p id="connection-status">Vælg en auktion for at følge den.</p>
+
+    <section>
+        <form id="follow-form">
+            <label>Auktions-id <input id="auction-id" type="number" min="1" value="1" required></label>
+            <button type="submit">Følg auktion</button>
+        </form>
+    </section>
+
+    <section>
+        <h2 id="auction-title">Auktion</h2>
+        <dl>
+            <dt>Beskrivelse</dt><dd id="auction-description">–</dd>
+            <dt>Sælger</dt><dd id="auction-seller">–</dd>
+            <dt>Status</dt><dd id="auction-status">–</dd>
+            <dt id="countdown-label">Tid tilbage</dt><dd id="countdown">–</dd>
+            <dt>Nuværende pris</dt><dd id="current-price">–</dd>
+            <dt>Højeste budgiver</dt><dd id="highest-bidder">–</dd>
+            <dt>Antal bud</dt><dd id="bid-count">–</dd>
+        </dl>
+    </section>
+
+    <section>
+        <h2>Nye bud, mens du kigger med</h2>
+        <ol id="bid-list" reversed></ol>
+    </section>
+
+    <script>
+        const statusTexts = { UPCOMING: 'Ikke startet', OPEN: 'Åben', CLOSED: 'Lukket' };
+        const priceFormat = new Intl.NumberFormat('da-DK', { style: 'currency', currency: 'DKK' });
+
+        let eventSource = null;
+        let bidCount = 0;
+        let countdownEndsAt = null;
+
+        // Finder et element på siden ud fra dets id
+        function findElement(elementId) {
+            return document.getElementById(elementId);
+        }
+
+        // Viser tekst i et element. textContent gør, at tekst fra serveren aldrig bliver kørt som HTML
+        function showText(elementId, text) {
+            findElement(elementId).textContent = text;
+        }
+
+        // Omregner øre til kroner og viser beløbet på dansk
+        function formatPrice(amountInOere) {
+            return priceFormat.format(amountInOere / 100);
+        }
+
+        // Skriver et antal sekunder som dage, timer, minutter og sekunder
+        function formatDuration(totalSeconds) {
+            const days = Math.floor(totalSeconds / 86400);
+            const hours = Math.floor(totalSeconds % 86400 / 3600);
+            const minutes = Math.floor(totalSeconds % 3600 / 60);
+            const seconds = totalSeconds % 60;
+            const clock = [hours, minutes, seconds].map((part) => String(part).padStart(2, '0')).join(':');
+            return days > 0 ? `${days} d. ${clock}` : clock;
+        }
+
+        // Åbner en SSE-stream til auktionen og lukker en eventuel tidligere stream
+        function followAuction(auctionId) {
+            if (eventSource !== null) {
+                eventSource.close();
+            }
+            findElement('bid-list').replaceChildren();
+            showText('connection-status', 'Forbinder …');
+            eventSource = new EventSource(`/sse/v1/auctions/${auctionId}`);
+            eventSource.addEventListener('auction', (event) => showAuction(JSON.parse(event.data)));
+            eventSource.addEventListener('bid', (event) => showBid(JSON.parse(event.data)));
+            eventSource.addEventListener('countdown', (event) => showCountdown(JSON.parse(event.data)));
+            eventSource.addEventListener('closed', (event) => showResult(JSON.parse(event.data)));
+            eventSource.addEventListener('error', showConnectionError);
+        }
+
+        // Viser hele auktionen. Sker ved start, og hver gang browseren selv har genoprettet forbindelsen
+        function showAuction(auction) {
+            bidCount = auction.bidCount;
+            showText('connection-status', 'Forbundet. Nye bud kommer af sig selv.');
+            showText('auction-title', auction.title);
+            showText('auction-description', auction.description);
+            showText('auction-seller', auction.sellerName);
+            showText('current-price', formatPrice(auction.currentPrice));
+            showText('highest-bidder', auction.highestBidderName ?? 'Ingen bud endnu');
+            showText('bid-count', bidCount);
+            showCountdown(auction);
+        }
+
+        // Viser et nyt bud øverst på listen og opdaterer prisen
+        function showBid(bid) {
+            bidCount += 1;
+            showText('current-price', formatPrice(bid.amount));
+            showText('highest-bidder', bid.bidderName);
+            showText('bid-count', bidCount);
+            const listItem = document.createElement('li');
+            const placedAt = new Date(bid.placedAt).toLocaleTimeString('da-DK');
+            listItem.textContent = `${bid.bidderName} bød ${formatPrice(bid.amount)} kl. ${placedAt}`;
+            findElement('bid-list').prepend(listItem);
+        }
+
+        // Stiller nedtællingen efter serverens tal. Siden tæller selv videre, til det næste kommer
+        function showCountdown(countdown) {
+            showText('auction-status', statusTexts[countdown.status]);
+            showText('countdown-label', countdown.status === 'UPCOMING' ? 'Starter om' : 'Tid tilbage');
+            countdownEndsAt = Date.now() + countdown.secondsRemaining * 1000;
+            updateCountdown();
+        }
+
+        // Opdaterer nedtællingen på siden
+        function updateCountdown() {
+            if (countdownEndsAt === null) {
+                return;
+            }
+            const secondsRemaining = Math.max(0, Math.round((countdownEndsAt - Date.now()) / 1000));
+            showText('countdown', formatDuration(secondsRemaining));
+        }
+
+        // Viser slutresultatet og lukker streamen, så browseren ikke forbinder igen
+        function showResult(auction) {
+            eventSource.close();
+            showAuction(auction);
+            showText('connection-status', auction.highestBidderName === null
+                ? 'Auktionen er slut uden bud.'
+                : `Auktionen er slut. ${auction.highestBidderName} vandt med ${formatPrice(auction.currentPrice)}.`);
+        }
+
+        // Fortæller, om browseren selv prøver igen, eller om auktionen ikke kunne åbnes
+        function showConnectionError() {
+            showText('connection-status', eventSource.readyState === EventSource.CLOSED
+                ? 'Auktionen kunne ikke åbnes. Findes den?'
+                : 'Forbindelsen røg. Browseren prøver selv igen …');
+        }
+
+        // Følger den valgte auktion uden at genindlæse siden
+        function handleFollowForm(submitEvent) {
+            submitEvent.preventDefault();
+            followAuction(findElement('auction-id').valueAsNumber);
+        }
+
+        findElement('follow-form').addEventListener('submit', handleFollowForm);
+        setInterval(updateCountdown, 1000);
+    </script>
+</body>
+</html>
