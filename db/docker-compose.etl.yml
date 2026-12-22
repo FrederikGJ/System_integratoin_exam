@@ -1,0 +1,57 @@
+name: auction-etl
+
+services:
+
+  shard-0:
+    image: postgres:18
+    container_name: auction-shard-0
+    environment:
+      POSTGRES_DB: auction_shard_0
+      POSTGRES_USER: ${ETL_POSTGRES_USER:-auction}
+      POSTGRES_PASSWORD: ${ETL_POSTGRES_PASSWORD:-auction}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - shard_0_data:/var/lib/postgresql
+
+  shard-1:
+    image: postgres:18
+    container_name: auction-shard-1
+    environment:
+      POSTGRES_DB: auction_shard_1
+      POSTGRES_USER: ${ETL_POSTGRES_USER:-auction}
+      POSTGRES_PASSWORD: ${ETL_POSTGRES_PASSWORD:-auction}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - shard_1_data:/var/lib/postgresql
+
+  shard-2:
+    image: postgres:18
+    container_name: auction-shard-2
+    environment:
+      POSTGRES_DB: auction_shard_2
+      POSTGRES_USER: ${ETL_POSTGRES_USER:-auction}
+      POSTGRES_PASSWORD: ${ETL_POSTGRES_PASSWORD:-auction}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - shard_2_data:/var/lib/postgresql
+
+  stats:
+    image: postgres:18
+    container_name: auction-stats
+    environment:
+      POSTGRES_DB: auction_stats
+      POSTGRES_USER: ${ETL_POSTGRES_USER:-auction}
+      POSTGRES_PASSWORD: ${ETL_POSTGRES_PASSWORD:-auction}
+    ports:
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - stats_data:/var/lib/postgresql
+
+volumes:
+  shard_0_data:
+  shard_1_data:
+  shard_2_data:
+  stats_data:

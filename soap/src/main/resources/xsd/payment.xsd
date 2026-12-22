@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="urn:dk:ek:auction:soap"
+           targetNamespace="urn:dk:ek:auction:soap"
+           elementFormDefault="qualified">
+
+    <!-- Mulige betalingsstatusser -->
+    <xs:simpleType name="PaymentStatus">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="NOT_PAID"/>
+            <xs:enumeration value="PAID"/>
+            <xs:enumeration value="SETTLED"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <!-- Henter brugerens saldo -->
+    <xs:element name="GetUserBalanceRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="userId" type="xs:long"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="GetUserBalanceResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="userId" type="xs:long"/>
+                <xs:element name="balanceOre" type="xs:long"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Henter betalingsstatus -->
+    <xs:element name="GetPaymentStatusRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="userId" type="xs:long"/>
+                <xs:element name="auctionId" type="xs:long"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="GetPaymentStatusResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="auctionId" type="xs:long"/>
+                <xs:element name="status" type="tns:PaymentStatus"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Betaler for en vundet auktion -->
+    <xs:element name="PayAuctionRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="userId" type="xs:long"/>
+                <xs:element name="auctionId" type="xs:long"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="PayAuctionResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="paymentId" type="xs:long"/>
+                <xs:element name="amountOre" type="xs:long"/>
+                <xs:element name="status" type="tns:PaymentStatus"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Afregner betalingen til sælgeren -->
+    <xs:element name="SettleAuctionRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="userId" type="xs:long"/>
+                <xs:element name="auctionId" type="xs:long"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="SettleAuctionResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="paymentId" type="xs:long"/>
+                <xs:element name="amountOre" type="xs:long"/>
+                <xs:element name="status" type="tns:PaymentStatus"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <!-- Fælles struktur til SOAP-fejl -->
+    <xs:complexType name="PaymentFaultType">
+        <xs:sequence>
+            <xs:element name="code" type="xs:string"/>
+            <xs:element name="message" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="GetUserBalanceFault" type="tns:PaymentFaultType"/>
+    <xs:element name="GetPaymentStatusFault" type="tns:PaymentFaultType"/>
+    <xs:element name="PayAuctionFault" type="tns:PaymentFaultType"/>
+    <xs:element name="SettleAuctionFault" type="tns:PaymentFaultType"/>
+
+</xs:schema>
