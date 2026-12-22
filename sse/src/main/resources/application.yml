@@ -4,6 +4,8 @@
 
 server:
   port: 8086
+  # Streams er åbne længe, så serveren venter ikke på dem, når den bliver stoppet.
+  shutdown: immediate
 
 spring:
   application:
@@ -17,3 +19,18 @@ spring:
     hikari:
       # Sammen med readOnlyMode=always i url'en afviser databasen alle ændringer fra dette API.
       read-only: true
+  jackson:
+    mapper:
+      # Felterne i hændelserne kommer i den rækkefølge, de står i koden.
+      sort-properties-alphabetically: false
+
+sse:
+  # Så ofte bliver databasen tjekket for nye bud.
+  update-interval: 1s
+  # Så ofte bliver nedtællingen sendt. Klienten tæller selv ned imellem, så buddene ikke drukner.
+  countdown-interval: 10s
+  # Websider fra andre origins end disse får HTTP 403 (CORS-whitelist).
+  # Klienter uden Origin-header, fx curl, er ikke browsere og bliver ikke afvist.
+  allowed-origins:
+    - http://localhost:8086
+    - http://127.0.0.1:8086
