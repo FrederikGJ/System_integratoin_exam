@@ -20,6 +20,10 @@ spring:
   grpc:
     server:
       port: 8084
+      inbound:
+        message:
+          # Største tilladte besked fra en klient. Større beskeder afvises med RESOURCE_EXHAUSTED.
+          max-size: 4KB
       reflection:
-        # Lader Postman og grpcurl se, hvilke metoder serveren har, uden at de får .proto-filen.
+        # Lader grpcurl se, hvilke metoder serveren har, uden at de får .proto-filen.
         enabled: true
