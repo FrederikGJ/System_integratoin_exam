@@ -1,0 +1,122 @@
+// Kontrakten for gRPC-API'et til realtidsbud på auktioner.
+// Operationerne er de samme som i WebSocket-API'et: hent en auktion med ét
+// kald (unary), og byd på en auktion over en tovejs-stream (bidirectional
+// streaming).
+// Alle beløb er i øre.
+
+syntax = "proto3";
+
+package auction;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "BiddingProto";
+option java_package = "dk.ek.auction.grpc.protocol";
+
+// Auktionens tilstand, udledt af start- og sluttidspunktet
+enum AuctionStatus {
+  AUCTION_STATUS_UNSPECIFIED = 0;
+  UPCOMING = 1;
+  OPEN = 2;
+  CLOSED = 3;
+}
+
+// Årsagen til, at en besked på bud-streamen blev afvist
+enum BidErrorCode {
+  BID_ERROR_CODE_UNSPECIFIED = 0;
+  INVALID_MESSAGE = 1;
+  AUCTION_NOT_FOUND = 2;
+  BIDDER_NOT_FOUND = 3;
+  NOT_JOINED = 4;
+  AUCTION_NOT_OPEN = 5;
+  BID_TOO_LOW = 6;
+  INTERNAL_ERROR = 7;
+}
+
+// En auktion, som den vises til klienten
+message Auction {
+  int64 id = 1;
+  string title = 2;
+  string description = 3;
+  string seller_name = 4;
+  int64 starting_price = 5;
+  int64 minimum_increment = 6;
+  int64 current_price = 7;
+  int64 minimum_next_bid = 8;
+  // Udelades, hvis ingen har budt endnu
+  optional string highest_bidder_name = 9;
+  google.protobuf.Timestamp starts_at = 10;
+  google.protobuf.Timestamp ends_at = 11;
+  AuctionStatus status = 12;
+  int64 bid_count = 13;
+}
+
+message GetAuctionRequest {
+  int64 auction_id = 1;
+}
+
+message GetAuctionResponse {
+  Auction auction = 1;
+}
+
+// En besked fra klienten på bud-streamen: enten join_auction eller place_bid
+message BidStreamRequest {
+  // Vælges af klienten og sendes tilbage i svaret på netop denne besked
+  string request_id = 1;
+  oneof action {
+    JoinAuction join_auction = 2;
+    PlaceBid place_bid = 3;
+  }
+}
+
+// Følger en auktion som budgiver. Skal sendes, før der kan bydes
+message JoinAuction {
+  int64 auction_id = 1;
+  int64 bidder_id = 2;
+}
+
+// Afgiver et bud på den auktion, streamen følger
+message PlaceBid {
+  int64 amount = 1;
+}
+
+// En besked fra serveren på bud-streamen: præcis én af de tre hændelser
+message BidStreamResponse {
+  oneof event {
+    AuctionJoined auction_joined = 1;
+    BidPlaced bid_placed = 2;
+    BidError bid_error = 3;
+  }
+}
+
+// Bekræfter, at streamen nu følger auktionen
+message AuctionJoined {
+  string request_id = 1;
+  Auction auction = 2;
+}
+
+// Et accepteret bud. Sendes til alle, der følger auktionen, også afsenderen
+message BidPlaced {
+  int64 auction_id = 1;
+  int64 bid_id = 2;
+  int64 bidder_id = 3;
+  string bidder_name = 4;
+  int64 amount = 5;
+  google.protobuf.Timestamp placed_at = 6;
+}
+
+// En afvist besked. Sendes kun til afsenderen, og streamen forbliver åben
+message BidError {
+  string request_id = 1;
+  BidErrorCode code = 2;
+  string message = 3;
+}
+
+service BiddingService {
+  // Henter én auktion ud fra dens id
+  rpc GetAuction(GetAuctionRequest) returns (GetAuctionResponse);
+
+  // Modtager bud fra klienten og sender alle nye bud på auktionen tilbage
+  rpc BidStream(stream BidStreamRequest) returns (stream BidStreamResponse);
+}

@@ -1,0 +1,29 @@
+# Konfiguration af gRPC-API'et.
+# Standardværdierne for databasen passer til den fælles container i db/ (se db/.env.example)
+# og kan overstyres med miljøvariabler af samme navn, fx POSTGRES_PORT=5433.
+
+spring:
+  application:
+    name: grpc
+  datasource:
+    # currentSchema gør, at API'et kun ser og skriver i sit eget schema "grpc".
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:auction}?currentSchema=grpc
+    username: ${POSTGRES_USER:auction}
+    password: ${POSTGRES_PASSWORD:auction}
+  sql:
+    init:
+      # Schema, tabeller og seed-data oprettes ved hver opstart. Begge scripts er idempotente.
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:database/01_schema.sql
+      data-locations: classpath:database/02_seed.sql
+  grpc:
+    server:
+      port: 8084
+      inbound:
+        message:
+          # Største tilladte besked fra en klient. Større beskeder afvises med RESOURCE_EXHAUSTED.
+          max-size: 4KB
+      reflection:
+        # Lader grpcurl se, hvilke metoder serveren har, uden at de får .proto-filen.
+        enabled: true
