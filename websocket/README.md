@@ -151,9 +151,27 @@ Testene starter API'et på en tilfældig port mod en PostgreSQL 18 i Testcontain
 | `BiddingServiceConcurrencyTest` | N12 direkte mod databasen: otte samtidige bud, ét accepteret |
 | `DatabaseInitializationTest` | Tabeller kun i schemaet `websocket`, og SQL-filerne kan køres igen uden at ændre data |
 
-### Postman
+### Python (supplerer JUnit)
 
-`tests/postman/README.md` har alle beskeder og forventede svar til de samme tests (P1 til P5 og N1 til N11), klar til at indsætte i en WebSocket-request i Postman.
+`tests/` har otte pytest-tests af det, JUnit ikke dækker: `INTERNAL_ERROR`, lukkede forbindelser, `BID_PLACED` uden `requestId`, auktioner uden bud, det længste gyldige `requestId`, `auctionId` nul, en `Origin`, der ikke kan læses, og at handshaket ikke sætter cookies. De gentager ikke P1 til P5 og N1 til N12. Testene taler med det kørende API over WebSocket, så start `db/` og API'et først, og kør derefter fra `websocket/tests/`:
+
+```bash
+# macOS/Linux
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pytest -v
+```
+
+```powershell
+# Windows (PowerShell)
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pytest -v
+```
+
+Testene nulstiller selv schemaet `websocket` til frisk seed-data før hver test, så bud afgivet i demo-klienten forsvinder, når de køres. `tests/README.md` viser, hvad hver test dækker, og hvad JUnit tester i forvejen.
 
 ## Demo-drejebog
 
@@ -189,6 +207,6 @@ websocket/
 │   ├── application.yml
 │   ├── database/      01_schema.sql og 02_seed.sql, som køres ved opstart
 │   └── static/        demo-klienten
-├── src/test/java/     integrationstests
-└── tests/postman/     beskeder og forventede svar til Postman
+├── src/test/java/     integrationstests i JUnit
+└── tests/             pytest-tests af det, JUnit ikke dækker
 ```

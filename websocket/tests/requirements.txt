@@ -1,0 +1,4 @@
+# Afhængigheder til Python-testene. Installeres i et venv, se README.md i denne mappe.
+pytest==9.2.0
+websockets==17.4
+psycopg[binary]==3.3.10
