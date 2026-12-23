@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Auktionsdemo (WebSocket)</title>
+    <style>
+        :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.4; }
+        body { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+        h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
+        h2 { font-size: 1.05rem; margin: 0 0 0.75rem; }
+        section { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 8px; padding: 1rem; margin-top: 1rem; }
+        label { display: inline-flex; flex-direction: column; font-size: 0.85rem; gap: 0.2rem; margin-right: 0.75rem; }
+        input { font: inherit; padding: 0.35rem 0.5rem; width: 8rem; }
+        button { font: inherit; padding: 0.4rem 0.9rem; margin-top: 0.5rem; cursor: pointer; }
+        button:disabled { cursor: not-allowed; }
+        dl { display: grid; grid-template-columns: 11rem 1fr; gap: 0.3rem 1rem; margin: 0; }
+        dt { opacity: 0.7; }
+        dd { margin: 0; }
+        #connection-status { font-size: 0.9rem; opacity: 0.8; }
+        #current-price { font-size: 1.5rem; font-weight: 600; }
+        #message-log { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+        #message-log li { padding: 0.2rem 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); overflow-wrap: anywhere; }
+        .error { color: #c62828; }
+    </style>
+</head>
+<body>
+    <h1>Auktionsdemo (WebSocket)</h1>
+    <p id="connection-status">Forbinder …</p>
+
+    <section>
+        <h2>1. Vælg auktion og budgiver</h2>
+        <label>Auktions-id <input id="auction-id" type="number" min="1" value="1"></label>
+        <label>Budgiver-id <input id="bidder-id" type="number" min="1" value="1"></label>
+        <div>
+            <button id="get-auction-button" type="button">Hent auktion (GET_AUCTION)</button>
+            <button id="join-auction-button" type="button">Følg auktion (JOIN_AUCTION)</button>
+        </div>
+    </section>
+
+    <section>
+        <h2>2. Auktion</h2>
+        <dl>
+            <dt>Titel</dt><dd id="auction-title">–</dd>
+            <dt>Beskrivelse</dt><dd id="auction-description">–</dd>
+            <dt>Sælger</dt><dd id="auction-seller">–</dd>
+            <dt>Status</dt><dd id="auction-status">–</dd>
+            <dt>Slutter</dt><dd id="auction-ends-at">–</dd>
+            <dt>Nuværende pris</dt><dd id="current-price">–</dd>
+            <dt>Højeste budgiver</dt><dd id="highest-bidder">–</dd>
+            <dt>Antal bud</dt><dd id="bid-count">–</dd>
+            <dt>Næste bud mindst</dt><dd id="minimum-next-bid">–</dd>
+        </dl>
+    </section>
+
+    <section>
+        <h2>3. Byd på den auktion, du følger</h2>
+        <label>Beløb i kroner <input id="bid-amount" type="number" min="1" step="1"></label>
+        <button id="place-bid-button" type="button" disabled>Byd (PLACE_BID)</button>
+        <p id="bid-feedback" class="error"></p>
+    </section>
+
+    <section>
+        <h2>Beskeder</h2>
+        <ul id="message-log"></ul>
+    </section>
+
+    <script>
+        // Al tekst fra serveren indsættes med textContent og aldrig med innerHTML, så den ikke kan blive til HTML eller script.
+        const ORE_PER_KRONE = 100;
+        const priceFormatter = new Intl.NumberFormat('da-DK', { style: 'currency', currency: 'DKK' });
+        const dateFormatter = new Intl.DateTimeFormat('da-DK', { dateStyle: 'medium', timeStyle: 'short' });
+
+        let webSocket = null;
+        let requestCounter = 0;
+        let shownAuction = null;
+        let joinedAuctionId = null;
+
+        // Finder et element på siden ud fra dets id
+        function findElement(elementId) {
+            return document.getElementById(elementId);
+        }
+
+        // Viser et beløb i øre som kroner
+        function formatPrice(amountInOre) {
+            return priceFormatter.format(amountInOre / ORE_PER_KRONE);
+        }
+
+        // Åbner forbindelsen til bud-endpointet på den server, siden er hentet fra
+        function connect() {
+            const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+            webSocket = new WebSocket(`${scheme}://${location.host}/ws/v1/bidding`);
+            webSocket.addEventListener('open', () => showConnectionStatus('Forbundet'));
+            webSocket.addEventListener('close', handleConnectionClosed);
+            webSocket.addEventListener('message', (messageEvent) => handleServerMessage(messageEvent.data));
+        }
+
+        // Viser forbindelsens tilstand øverst på siden
+        function showConnectionStatus(statusText) {
+            findElement('connection-status').textContent = statusText;
+        }
+
+        // Rydder tilmeldingen, når forbindelsen lukker, fordi bud-streamen slutter sammen med forbindelsen
+        function handleConnectionClosed(closeEvent) {
+            joinedAuctionId = null;
+            findElement('place-bid-button').disabled = true;
+            showConnectionStatus(`Forbindelsen er lukket (kode ${closeEvent.code}). Genindlæs siden for at forbinde igen.`);
+        }
+
+        // Sender en besked til serveren med et nyt requestId og skriver den i loggen
+        function sendMessage(messageFields) {
+            if (webSocket === null || webSocket.readyState !== WebSocket.OPEN) {
+                showConnectionStatus('Ikke forbundet. Genindlæs siden for at forbinde igen.');
+                return;
+            }
+            requestCounter += 1;
+            const messageText = JSON.stringify({ ...messageFields, requestId: `r${requestCounter}` });
+            webSocket.send(messageText);
+            appendToLog(`→ ${messageText}`, false);
+        }
+
+        // Tilføjer en linje øverst i beskedloggen
+        function appendToLog(lineText, isError) {
+            const logLine = document.createElement('li');
+            logLine.textContent = lineText;
+            if (isError) {
+                logLine.classList.add('error');
+            }
+            findElement('message-log').prepend(logLine);
+        }
+
+        // Behandler en besked fra serveren ud fra dens type
+        function handleServerMessage(messageText) {
+            const serverMessage = JSON.parse(messageText);
+            appendToLog(`← ${messageText}`, serverMessage.type === 'ERROR');
+            findElement('bid-feedback').textContent = '';
+            if (serverMessage.type === 'AUCTION') {
+                showAuction(serverMessage.auction);
+            } else if (serverMessage.type === 'JOINED') {
+                joinedAuctionId = serverMessage.auction.id;
+                findElement('place-bid-button').disabled = false;
+                showAuction(serverMessage.auction);
+            } else if (serverMessage.type === 'BID_PLACED') {
+                applyPlacedBid(serverMessage);
+            } else if (serverMessage.type === 'ERROR') {
+                findElement('bid-feedback').textContent = `${serverMessage.code}: ${serverMessage.message}`;
+            }
+        }
+
+        // Viser en auktion i panelet og foreslår det mindste gyldige bud
+        function showAuction(auction) {
+            shownAuction = auction;
+            const joinedSuffix = auction.id === joinedAuctionId ? ' (du følger auktionen)' : '';
+            findElement('auction-title').textContent = auction.title;
+            findElement('auction-description').textContent = auction.description;
+            findElement('auction-seller').textContent = auction.sellerName;
+            findElement('auction-status').textContent = auction.status + joinedSuffix;
+            findElement('auction-ends-at').textContent = dateFormatter.format(new Date(auction.endsAt));
+            findElement('current-price').textContent = formatPrice(auction.currentPrice);
+            findElement('highest-bidder').textContent = auction.highestBidderName ?? 'Ingen bud endnu';
+            findElement('bid-count').textContent = String(auction.bidCount);
+            findElement('minimum-next-bid').textContent = formatPrice(auction.minimumNextBid);
+            findElement('bid-amount').value = String(Math.ceil(auction.minimumNextBid / ORE_PER_KRONE));
+        }
+
+        // Opdaterer den viste auktion med et nyt bud fra bud-streamen
+        function applyPlacedBid(bidPlacedEvent) {
+            if (shownAuction === null || shownAuction.id !== bidPlacedEvent.auctionId) {
+                return;
+            }
+            showAuction({
+                ...shownAuction,
+                currentPrice: bidPlacedEvent.amount,
+                minimumNextBid: bidPlacedEvent.amount + shownAuction.minimumIncrement,
+                highestBidderName: bidPlacedEvent.bidderName,
+                bidCount: shownAuction.bidCount + 1,
+            });
+        }
+
+        // Læser et heltal fra et inputfelt
+        function readNumber(elementId) {
+            return Number.parseInt(findElement(elementId).value, 10);
+        }
+
+        // Sender unary-forespørgslen GET_AUCTION
+        function requestAuction() {
+            sendMessage({ type: 'GET_AUCTION', auctionId: readNumber('auction-id') });
+        }
+
+        // Sender JOIN_AUCTION, som åbner bud-streamen for den valgte budgiver
+        function joinAuction() {
+            sendMessage({ type: 'JOIN_AUCTION', auctionId: readNumber('auction-id'), bidderId: readNumber('bidder-id') });
+        }
+
+        // Sender et bud. Serveren regner i øre, så kroner ganges med 100
+        function placeBid() {
+            sendMessage({ type: 'PLACE_BID', amount: readNumber('bid-amount') * ORE_PER_KRONE });
+        }
+
+        findElement('get-auction-button').addEventListener('click', requestAuction);
+        findElement('join-auction-button').addEventListener('click', joinAuction);
+        findElement('place-bid-button').addEventListener('click', placeBid);
+        connect();
+    </script>
+</body>
+</html>

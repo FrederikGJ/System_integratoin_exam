@@ -1,0 +1,45 @@
+# Konfiguration af GraphQL-API'et.
+# Standardværdierne for databasen passer til den fælles container i db/ (se db/.env.example)
+# og kan overstyres med miljøvariabler af samme navn, fx POSTGRES_PORT=5433.
+
+server:
+  port: 8083
+
+spring:
+  application:
+    name: graphql
+  datasource:
+    # currentSchema gør, at API'et kun ser og skriver i sit eget schema "graphql".
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:auction}?currentSchema=graphql
+    username: ${POSTGRES_USER:auction}
+    password: ${POSTGRES_PASSWORD:auction}
+  sql:
+    init:
+      # Schema, tabeller og seed-data oprettes ved hver opstart. Begge scripts er idempotente.
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:database/01_schema.sql
+      data-locations: classpath:database/02_seed.sql
+  graphql:
+    http:
+      # Ét endpoint uden versionsnummer. Kun POST med Content-Type: application/json bliver udført.
+      path: /graphql
+    graphiql:
+      # Browserklient til demo på /graphiql
+      enabled: true
+
+# API'ets egne indstillinger. De kan overstyres med miljøvariabler, fx GRAPHQL_TOKEN_LIFETIME=15m.
+graphql:
+  # Websider fra andre origins end disse må ikke kalde API'et fra en browser (CORS-whitelist).
+  # Klienter uden Origin-header, fx Postman, er ikke browsere og bliver ikke afvist.
+  allowed-origins:
+    - http://localhost:8083
+    - http://127.0.0.1:8083
+  # Så længe gælder et token efter login.
+  token-lifetime: 60m
+  # Dybeste tilladte forespørgsel. Et felt i roden har dybde 1.
+  maximum-query-depth: 8
+  # Største tilladte antal felter i én forespørgsel. Aliaser og fragmenter tæller med, hver gang de bruges.
+  maximum-query-complexity: 100
+  # Største tilladte værdi af "first" i sellers og auctions.
+  maximum-page-size: 100
