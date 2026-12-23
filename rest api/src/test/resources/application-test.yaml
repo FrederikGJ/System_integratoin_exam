@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:55432/rest_test
+    username: rest_test
+    password: rest_test_local_only
+  data:
+    redis:
+      host: localhost
+      port: 56379
+      password: ""
+rest:
+  demo:
+    seed: true
+    password: test-password-only
+  issuer: http://localhost:8080

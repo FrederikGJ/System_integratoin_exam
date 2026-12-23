@@ -11,6 +11,27 @@ Budgivning i realtid hører til gRPC og WebSockets, og liveopdateringer til tils
 - PostgreSQL 18, Docker og Docker Compose.
 - Maven Wrapper og Postman.
 
+## Projektstruktur
+
+```text
+System_integratoin_exam/
+├── db/
+│   ├── docker-compose.yml
+│   ├── docker-compose.etl.yml
+│   └── etl/
+└── soap/
+    ├── src/
+    │   ├── main/
+    │   └── test/
+    │       ├── postman/
+    │       └── reset_test_data.sql
+    ├── mvnw
+    ├── mvnw.cmd
+    ├── pom.xml
+    ├── reset-tests.cmd
+    └── README.md
+```
+
 ## 1. Start databaserne
 
 Kør fra projektets `db/`-mappe:
@@ -187,7 +208,15 @@ Med de oprindelige seed-data forventes 5 brugere og 6 bud.
 
 ## 7. Postman-test (SOAP API Tests)
 
-Kør de 16 requests i den angivne rækkefølge med én iteration. Samlingen indeholder et fælles After response-script, der kontrollerer forventede HTTP-svar og relevante XML-felter eller fejlkoder.
+SOAP-samlingen ligger i `soap/src/test/postman/` og indeholder 16 requests med positive tests, negative tests og sikkerhedstests. Samlingen bruger et fælles After response-script, der kontrollerer forventede HTTP-svar og relevante XML-felter eller fejlkoder.
+
+### Kør Postman-testene
+
+1. Start databaserne og SoapApplication som beskrevet i afsnit 1 og 2.
+2. Nulstil de lokale SOAP-testdata som beskrevet nedenfor.
+3. Åbn SOAP-samlingen fra `src/test/postman/` i Postman Desktop.
+4. Angiv den lokale API-nøgle, der svarer til miljøvariablen `SOAP_API_KEY`, i Postmans lokale nøglekonfiguration for HTTP-headeren `X-API-Key`. Hvis headeren anvender en variabel, angives værdien lokalt i den pågældende variabel. S01 og S05 sendes uden API-nøgle, og S02 sendes med en bevidst ugyldig nøgle. API-nøgler må ikke medfølge i versionsstyrede filer.
+5. Kør hele samlingen i den viste rækkefølge med én iteration i Collection Runner. Det forventede resultat er 16/16 beståede tests og 0 runner-fejl.
 
 ### Positive tests (4)
 
@@ -220,7 +249,7 @@ Kør de 16 requests i den angivne rækkefølge med én iteration. Samlingen inde
 | S04 | XSS | Numerisk ID-felt med XML-escaped scripttekst | 500, ugyldig XML-forespørgsel |
 | S05 | CSRF | Request med fremmed Origin og uden API-nøgle | 401 |
 
-S04 kan i den nuværende collection være navngivet `04 - XSS (Cross-Site Scripting)`. Disse sikkerhedscases dokumenterer de testede afvisninger, men udgør ikke en komplet sikkerhedsrevision.
+Sikkerhedstestene dokumenterer de testede afvisninger, men udgør ikke en komplet sikkerhedsrevision.
 
 ### Nulstil lokale SOAP-testdata
 
@@ -243,10 +272,6 @@ På macOS/Linux køres den samme SQL-fil fra `soap/`:
 
 Scriptet sletter de konkrete lokale testbetalinger og afregningsregistreringer på shards og gendanner Annas (200000 øre) og Seller's (0 øre) saldo. Det må kun bruges til lokale, kendte testdata; det nulstiller ikke statistikdatabasen eller de øvrige API'ers data. ETL skal genkøres, hvis statistikdata skal afspejle de ændrede saldoer.
 
-### Eksport af collection
-
-Den fælles aftale er at placere alle API'ernes collections under `postman/` i projektroden. Eksportér SOAP-collectionen dertil. Inden eksport skal de gyldige API-nøgler erstattes af en lokal Postman-variabel, f.eks. `{{soapApiKey}}`, og værdien må ikke medfølge i eksporten. Behold S01/S05 uden nøgle og S02 med en bevidst ugyldig nøgle. Kør alle tests igen efter ændringen. Eksporten er et resterende leverancetrin.
-
 ## 8. Verificerede lokale resultater (22. december 2026)
 
 | Test | Resultat |
@@ -260,10 +285,10 @@ Den fælles aftale er at placere alle API'ernes collections under `postman/` i p
 | Ændrede data | Efter SOAP-reset blev Annas og Seller's saldo opdateret i statistikdatabasen; fortsat 5 brugere |
 | Nye data | Midlertidig bruger og bud på shard 0 blev overført; 6 brugere og 7 bud; testdata efterfølgende fjernet begge steder |
 
-De to sidste tests verificerer UPSERT med både nye og ændrede rækker. Opretning af det midlertidige bud skete direkte med SQL, ikke via gRPC/WebSockets. De planlagte manuelle tests er bestået på det lokale udviklingsmiljø; de er ikke en fuld integrationstest af alle seks API'er. Den endelige SOAP-regressionstest bør gentages efter den fælles merge og eksport.
+De to sidste tests verificerer UPSERT med både nye og ændrede rækker. Opretning af det midlertidige bud skete direkte med SQL, ikke via gRPC/WebSockets. De planlagte manuelle tests er bestået på det lokale udviklingsmiljø; de er ikke en fuld integrationstest af alle seks API'er. Den samlede SOAP-regressionstest kan gentages efter den fælles merge ved hjælp af den medfølgende Postman-samling.
 
 ## 9. Fælles integration og leverance
 
 - Koordinér gRPC/WebSockets, brugeroprettelse og de øvrige API'er, så de anvender samme autoritative bruger-/buddata, globale bruger-ID'er, shard-routing og fælles datamodel. SOAP's lokale `auction_results` skal i den samlede løsning afspejle det autoritative, endelige auktionsresultat; lokale seed-data er kun til udvikling/test.
 - Verificér betaling/afregning og ETL med data fra den fælles platform, herunder fejl i overgangen mellem lokale afregningstransaktioner. Kontrollér også sikkerhed og brugeradgang i den samlede løsning.
-- Eksportér SOAP-collectionen, kontrollér at hemmeligheder ikke medfølger, og medtag både kildekode, SQL-scripts, ETL-kode og test-collection i gruppens afleverings-ZIP.
+- Leverancens kildekode, SQL-scripts, ETL-kode og Postman-samling er placeret i de respektive projektmapper. Postman-samlingen ligger i `soap/src/test/postman/`. Afleveringsmaterialet må ikke indeholde aktive API-nøgler eller andre hemmeligheder.

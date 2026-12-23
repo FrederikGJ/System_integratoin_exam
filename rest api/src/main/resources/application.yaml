@@ -1,0 +1,30 @@
+server:
+  port: ${REST_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+spring:
+  application:
+    name: rest
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:auction}
+    username: ${POSTGRES_USER:auction}
+    password: ${POSTGRES_PASSWORD:auction}
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:database/01_schema.sql
+      encoding: UTF-8
+  data:
+    redis:
+      host: ${REST_REDIS_HOST:localhost}
+      port: ${REST_REDIS_PORT:6379}
+      password: ${REST_REDIS_PASSWORD:}
+      timeout: 2s
+      connect-timeout: 2s
+rest:
+  issuer: ${REST_ISSUER:http://localhost:8080}
+  redirect-uri: ${REST_OAUTH_REDIRECT_URI:}
+  demo:
+    seed: ${REST_DEMO_SEED:false}
+    password: ${REST_DEMO_PASSWORD:}

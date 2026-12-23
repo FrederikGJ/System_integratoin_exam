@@ -1,0 +1,1410 @@
+{
+  "info": {
+    "name": "REST API Tests - KAN-8 (automatisk v2)",
+    "description": "Kør run_rest_postman.py først og start derefter hele denne lokale samling. P01 henter to verificerede OAuth2/PKCE-token automatisk. Ingen tokenkopiering, miljøvariabler eller deling. Kør kun lokalt. P11 og P12 spærrer tokens, så start hjælperen igen for hver ny kørsel. 26 uændrede testcases.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "P01 - Kataloglinks",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Henter to friske verificerede tokens fra den lokale engangshjælper",
+              "pm.variables.set(\"kan8RunSellerToken\", \"\");",
+              "pm.variables.set(\"kan8RunOtherToken\", \"\");",
+              "pm.variables.set(\"kan8RunItemId\", \"\");",
+              "try {",
+              "    const tokenResponse = await pm.sendRequest({",
+              "        url: \"http://127.0.0.1:18081/postman-tokens\",",
+              "        method: \"POST\",",
+              "        header: {\"X-Local-Test-Client\": \"auction-postman\", \"Content-Type\": \"application/json\"},",
+              "        body: {mode: \"raw\", raw: \"{}\"}",
+              "    });",
+              "    if (tokenResponse.code !== 200) { throw new Error(\"HTTP \" + tokenResponse.code); }",
+              "    const tokenPair = tokenResponse.json();",
+              "    if (typeof tokenPair.sellerToken !== \"string\" || typeof tokenPair.otherToken !== \"string\" ||",
+              "        !tokenPair.sellerToken || !tokenPair.otherToken || tokenPair.sellerToken === tokenPair.otherToken) {",
+              "        throw new Error(\"Ugyldigt tokenpar.\");",
+              "    }",
+              "    pm.variables.set(\"kan8RunSellerToken\", tokenPair.sellerToken);",
+              "    pm.variables.set(\"kan8RunOtherToken\", tokenPair.otherToken);",
+              "} catch (error) {",
+              "    console.error(\"STOP: Start run_rest_postman.py før en ny lokal testkørsel. \" + error.message);",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P01 - Kataloglinks\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json()._links.items.href).to.exist;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P02 - Varer med søgning og paginering",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items?search=Laptop&page=0&size=1",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P02 - Varer med søgning og paginering\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const response = pm.response.json();",
+              "    pm.expect(response._links.self.href).to.be.a(\"string\");",
+              "    pm.expect(response.page.size).to.eql(1);",
+              "    pm.expect(response.page.totalElements).to.eql(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P03 - Kategorier med søgning og paginering",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/categories?search=Elektronik&page=0&size=1",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P03 - Kategorier med søgning og paginering\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const response = pm.response.json();",
+              "    pm.expect(response._links.self.href).to.be.a(\"string\");",
+              "    pm.expect(response.page.size).to.eql(1);",
+              "    pm.expect(response.page.totalElements).to.eql(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P04 - Sælgere med søgning og paginering",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/sellers?search=David&page=0&size=1",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P04 - Sælgere med søgning og paginering\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const response = pm.response.json();",
+              "    pm.expect(response._links.self.href).to.be.a(\"string\");",
+              "    pm.expect(response.page.size).to.eql(1);",
+              "    pm.expect(response.page.totalElements).to.eql(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P05 - Hent items efter ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items/1",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P05 - Hent items efter ID\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().id).to.eql(1);",
+              "    pm.expect(pm.response.json()._links.self.href).to.exist;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P06 - Hent categories efter ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/categories/1",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P06 - Hent categories efter ID\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().id).to.eql(1);",
+              "    pm.expect(pm.response.json()._links.self.href).to.exist;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P07 - Hent sellers efter ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/sellers/5",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P07 - Hent sellers efter ID\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().id).to.eql(5);",
+              "    pm.expect(pm.response.json()._links.self.href).to.exist;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P08 - Opret vare",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman testvare\",\n  \"description\": \"Midlertidig vare\",\n  \"categoryId\": 1,\n  \"startingPriceOre\": 5000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P08 - Opret vare\", function () {",
+              "    pm.response.to.have.status(201);",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.sellerId).to.eql(5);",
+              "    pm.expect(response.id).to.be.a(\"number\");",
+              "    pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/v1/items/\");",
+              "    pm.variables.set(\"kan8RunItemId\", String(response.id));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "N01 - Forsøg på at opdatere anden sælgers vare",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items/{{kan8RunItemId}}",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman testvare\",\n  \"description\": \"Midlertidig vare\",\n  \"categoryId\": 1,\n  \"startingPriceOre\": 5000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", otherToken].join(\" \")});",
+              "// Afviser afhængige anmodninger hvis oprettelsen af varen fejlede",
+              "if (!pm.variables.get(\"kan8RunItemId\")) {",
+              "    console.error(\"STOP: P08 oprettede ikke en vare.\");",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"N01 - Forsøg på at opdatere anden sælgers vare\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P09 - Opdater vare",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items/{{kan8RunItemId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman testvare\",\n  \"description\": \"Midlertidig vare\",\n  \"categoryId\": 1,\n  \"startingPriceOre\": 6000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});",
+              "// Afviser afhængige anmodninger hvis oprettelsen af varen fejlede",
+              "if (!pm.variables.get(\"kan8RunItemId\")) {",
+              "    console.error(\"STOP: P08 oprettede ikke en vare.\");",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P09 - Opdater vare\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().startingPriceOre).to.eql(6000);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "N02 - Ugyldig kategori",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman testvare\",\n  \"description\": \"Midlertidig vare\",\n  \"categoryId\": 999999,\n  \"startingPriceOre\": 5000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"N02 - Ugyldig kategori\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "N03 - Ugyldig pris",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman testvare\",\n  \"description\": \"Midlertidig vare\",\n  \"categoryId\": 1,\n  \"startingPriceOre\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"N03 - Ugyldig pris\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "N04 - Ugyldig side",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items?page=-1&size=10",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"N04 - Ugyldig side\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "N05 - Ugyldig sidestørrelse",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/categories?page=0&size=101",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"N05 - Ugyldig sidestørrelse\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "N06 - Ukendt vare",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items/999999999",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"N06 - Ukendt vare\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S01 - Uden bearer token",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.remove(\"Authorization\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"S01 - Uden bearer token\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S02 - Ugyldigt access token",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "// Bygger den bevidst ugyldige testværdi ved kørsel",
+              "const invalidAccessToken = \"not-a-jwt\";",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", invalidAccessToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"S02 - Ugyldigt access token\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S03 - SQL injection i søgning",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items?search=%27%20OR%201%3D1%20--&size=1",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"S03 - SQL injection i søgning\", function () {",
+              "    pm.response.to.have.status(200);",
+              "    const response = pm.response.json();",
+              "    pm.expect(response._links.self.href).to.be.a(\"string\");",
+              "    pm.expect(response.page.size).to.eql(1);",
+              "    pm.expect(response.page.totalElements).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S04 - XSS i varetekst",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"<script>alert(1)</script>\",\n  \"description\": \"Midlertidig vare\",\n  \"categoryId\": 1,\n  \"startingPriceOre\": 5000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"S04 - XSS i varetekst\", function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S05 - CSRF uden bearer token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "https://untrusted.example"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman testvare\",\n  \"description\": \"Midlertidig vare\",\n  \"categoryId\": 1,\n  \"startingPriceOre\": 5000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.remove(\"Authorization\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"S05 - CSRF uden bearer token\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S06 - Login uden CSRF token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/login",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.remove(\"Authorization\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"S06 - Login uden CSRF token\", function () {",
+              "    pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P10 - Slet vare",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items/{{kan8RunItemId}}",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});",
+              "// Afviser afhængige anmodninger hvis oprettelsen af varen fejlede",
+              "if (!pm.variables.get(\"kan8RunItemId\")) {",
+              "    console.error(\"STOP: P08 oprettede ikke en vare.\");",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P10 - Slet vare\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "N07 - Slettet vare findes ikke",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items/{{kan8RunItemId}}",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});",
+              "// Afviser afhængige anmodninger hvis oprettelsen af varen fejlede",
+              "if (!pm.variables.get(\"kan8RunItemId\")) {",
+              "    console.error(\"STOP: P08 oprettede ikke en vare.\");",
+              "    pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"N07 - Slettet vare findes ikke\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P11 - Logout og token-revocation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P11 - Logout og token-revocation\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "S07 - Spærret token",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/items",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", sellerToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"S07 - Spærret token\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "P12 - Logout anden sælger",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/hal+json, application/json, application/problem+json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/logout",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Bruger kun midlertidige tokens fra denne kørsel",
+              "const sellerToken = pm.variables.get(\"kan8RunSellerToken\");",
+              "const otherToken = pm.variables.get(\"kan8RunOtherToken\");",
+              "if (!sellerToken || !otherToken) {",
+              "    console.error(\"STOP: Ingen friske tokens til denne samling.\");",
+              "    pm.execution.setNextRequest(null);",
+              "    pm.execution.skipRequest();",
+              "}",
+              "pm.request.headers.upsert({key: \"Authorization\", value: [\"Bearer\", otherToken].join(\" \")});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Kontrollerer HTTP-status og relevante data",
+              "pm.test(\"P12 - Logout anden sælger\", function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
