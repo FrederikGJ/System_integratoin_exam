@@ -1,0 +1,37 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: soap
+
+  webservices:
+    path: /ws
+    servlet:
+      init:
+        transformWsdlLocations: "true"
+
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:auction}?currentSchema=soap
+    username: ${POSTGRES_USER:auction}
+    password: ${POSTGRES_PASSWORD:auction}
+
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:database/01_schema.sql
+      data-locations: classpath:database/02_seed.sql
+soap:
+  security:
+   api-key: ${SOAP_API_KEY:}
+
+  etl:
+     datasource:
+      username: ${ETL_POSTGRES_USER:auction}
+      password: ${ETL_POSTGRES_PASSWORD:auction}
+
+      shard-0-url: jdbc:postgresql://${ETL_POSTGRES_HOST:localhost}:${ETL_SHARD_0_PORT:5433}/auction_shard_0?currentSchema=soap
+      shard-1-url: jdbc:postgresql://${ETL_POSTGRES_HOST:localhost}:${ETL_SHARD_1_PORT:5434}/auction_shard_1?currentSchema=soap
+      shard-2-url: jdbc:postgresql://${ETL_POSTGRES_HOST:localhost}:${ETL_SHARD_2_PORT:5435}/auction_shard_2?currentSchema=soap
+      stats-url: jdbc:postgresql://${ETL_POSTGRES_HOST:localhost}:${ETL_STATS_PORT:5436}/auction_stats?currentSchema=stats
