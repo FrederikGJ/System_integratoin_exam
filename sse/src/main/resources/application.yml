@@ -1,0 +1,36 @@
+# Konfiguration af SSE-API'et.
+# Standardværdierne for databasen passer til den fælles container i db/ (se db/.env.example)
+# og kan overstyres med miljøvariabler af samme navn, fx POSTGRES_PORT=5433.
+
+server:
+  port: 8086
+  # Streams er åbne længe, så serveren venter ikke på dem, når den bliver stoppet.
+  shutdown: immediate
+
+spring:
+  application:
+    name: sse
+  datasource:
+    # Tilskuere følger auktionerne fra gRPC-API'et, så API'et læser fra schemaet "grpc".
+    # gRPC-API'et opretter selv tabellerne og skal derfor have været startet mindst én gang.
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:auction}?currentSchema=grpc&readOnlyMode=always
+    username: ${POSTGRES_USER:auction}
+    password: ${POSTGRES_PASSWORD:auction}
+    hikari:
+      # Sammen med readOnlyMode=always i url'en afviser databasen alle ændringer fra dette API.
+      read-only: true
+  jackson:
+    mapper:
+      # Felterne i hændelserne kommer i den rækkefølge, de står i koden.
+      sort-properties-alphabetically: false
+
+sse:
+  # Så ofte bliver databasen tjekket for nye bud.
+  update-interval: 1s
+  # Så ofte bliver nedtællingen sendt. Klienten tæller selv ned imellem, så buddene ikke drukner.
+  countdown-interval: 10s
+  # Websider fra andre origins end disse får HTTP 403 (CORS-whitelist).
+  # Klienter uden Origin-header, fx curl, er ikke browsere og bliver ikke afvist.
+  allowed-origins:
+    - http://localhost:8086
+    - http://127.0.0.1:8086
