@@ -1,0 +1,678 @@
+{
+  "info": {
+    "_postman_id": "5263743a-5725-4f8e-a15c-5a873a2c0201",
+    "name": "SOAP API Tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "52657212",
+    "_collection_link": "https://go.postman.co/collection/52657212-5263743a-5725-4f8e-a15c-5a873a2c0201?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "P01 - GetUserBalance",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:GetUserBalanceRequest>\r\n            <pay:userId>1</pay:userId>\r\n        </pay:GetUserBalanceRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "P02 - GetPaymentStatus",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:GetPaymentStatusRequest>\r\n            <pay:userId>1</pay:userId>\r\n            <pay:auctionId>3</pay:auctionId>\r\n        </pay:GetPaymentStatusRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "P03 - PayAuction",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:PayAuctionRequest>\r\n            <pay:userId>1</pay:userId>\r\n            <pay:auctionId>3</pay:auctionId>\r\n        </pay:PayAuctionRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "P04 - SettleAuction",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:SettleAuctionRequest>\r\n            <pay:userId>1</pay:userId>\r\n            <pay:auctionId>3</pay:auctionId>\r\n        </pay:SettleAuctionRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "N01 - InsufficientFunds",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:PayAuctionRequest>\r\n            <pay:userId>2</pay:userId>\r\n            <pay:auctionId>5</pay:auctionId>\r\n        </pay:PayAuctionRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "N02 - AuctionNotClosed",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:PayAuctionRequest>\r\n            <pay:userId>1</pay:userId>\r\n            <pay:auctionId>1</pay:auctionId>\r\n        </pay:PayAuctionRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "N03 – PaymentAlreadyCompleted",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:PayAuctionRequest>\r\n            <pay:userId>1</pay:userId>\r\n            <pay:auctionId>3</pay:auctionId>\r\n        </pay:PayAuctionRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "N04 - PaymentAlreadySettled",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:SettleAuctionRequest>\r\n            <pay:userId>1</pay:userId>\r\n            <pay:auctionId>3</pay:auctionId>\r\n        </pay:SettleAuctionRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "N05 - NotAuctionWinner",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:PayAuctionRequest>\r\n            <pay:userId>3</pay:userId>\r\n            <pay:auctionId>3</pay:auctionId>\r\n        </pay:PayAuctionRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "N06 - PaymentNotFound",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:SettleAuctionRequest>\r\n            <pay:userId>2</pay:userId>\r\n            <pay:auctionId>5</pay:auctionId>\r\n        </pay:SettleAuctionRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "N07 - UserNotFound",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; chartset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:GetUserBalanceRequest>\r\n            <pay:userId>999</pay:userId>\r\n        </pay:GetUserBalanceRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "S01 - MissingApiKey",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00",
+            "disabled": true
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:GetUserBalanceRequest>\r\n            <pay:userId>1</pay:userId>\r\n        </pay:GetUserBalanceRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "S02 - InvalidApiKey",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "invalid-api-key-123"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:GetUserBalanceRequest>\r\n            <pay:userId>1</pay:userId>\r\n        </pay:GetUserBalanceRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "S03 - SQLInjection",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:GetUserBalanceRequest>\r\n            <pay:userId>1 OR 1=1</pay:userId>\r\n        </pay:GetUserBalanceRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04 - XSS (Cross-Site Scripting)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:GetUserBalanceRequest>\r\n            <pay:userId>&lt;script&gt;alert(1)&lt;/script&gt;</pay:userId>\r\n        </pay:GetUserBalanceRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "S05 - CSRF (Cross-Site Request Forgery)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "text/xml; charset=utf-8"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "b755f1972f4d4cf18cb0ceaf61ccfd97cbec63063f084df1b56df5f4df5eaa00",
+            "disabled": true
+          },
+          {
+            "key": "Origin",
+            "value": "https://untrusted.example"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope\r\n    xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\"\r\n    xmlns:pay=\"urn:dk:ek:auction:soap\">\r\n\r\n    <soapenv:Header/>\r\n\r\n    <soapenv:Body>\r\n        <pay:SettleAuctionRequest>\r\n            <pay:userId>1</pay:userId>\r\n            <pay:auctionId>3</pay:auctionId>\r\n        </pay:SettleAuctionRequest>\r\n    </soapenv:Body>\r\n\r\n</soapenv:Envelope>",
+          "options": {
+            "raw": {
+              "language": "xml"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8081/ws",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8081",
+          "path": [
+            "ws"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "exec": [
+          "// Forventede resultater for alle 16 SOAP-tests\r",
+          "const tests = {\r",
+          "    P01: [200, \"GetUserBalanceResponse\", { userId: \"1\", balanceOre: \"200000\" }],\r",
+          "    P02: [200, \"GetPaymentStatusResponse\", { auctionId: \"3\", status: \"NOT_PAID\" }],\r",
+          "    P03: [200, \"PayAuctionResponse\", { amountOre: \"75000\", status: \"PAID\" }],\r",
+          "    P04: [200, \"SettleAuctionResponse\", { amountOre: \"75000\", status: \"SETTLED\" }],\r",
+          "\r",
+          "    N01: [500, \"PayAuctionFault\", { code: \"INSUFFICIENT_FUNDS\" }],\r",
+          "    N02: [500, \"PayAuctionFault\", { code: \"AUCTION_NOT_CLOSED\" }],\r",
+          "    N03: [500, \"PayAuctionFault\", { code: \"PAYMENT_ALREADY_COMPLETED\" }],\r",
+          "    N04: [500, \"SettleAuctionFault\", { code: \"PAYMENT_ALREADY_SETTLED\" }],\r",
+          "    N05: [500, \"PayAuctionFault\", { code: \"NOT_AUCTION_WINNER\" }],\r",
+          "    N06: [500, \"SettleAuctionFault\", { code: \"PAYMENT_NOT_FOUND\" }],\r",
+          "    N07: [500, \"GetUserBalanceFault\", { code: \"USER_NOT_FOUND\" }],\r",
+          "\r",
+          "    S01: [401, null, {}],\r",
+          "    S02: [401, null, {}],\r",
+          "    S03: [500, \"Fault\", { faultstring: \"Ugyldig XML-forespørgsel\" }],\r",
+          "    S04: [500, \"Fault\", { faultstring: \"Ugyldig XML-forespørgsel\" }],\r",
+          "    S05: [401, null, {}]\r",
+          "};\r",
+          "\r",
+          "// Understøtter også det nuværende navn på XSS-testen\r",
+          "tests[\"04\"] = tests.S04;\r",
+          "\r",
+          "// Finder testen ud fra requestens navn\r",
+          "const testId = pm.info.requestName.trim().split(/\\s+/)[0];\r",
+          "const expected = tests[testId];\r",
+          "const body = pm.response.text();\r",
+          "\r",
+          "// Henter tekst fra et XML-element uafhængigt af namespace-prefix\r",
+          "function getXmlValue(element) {\r",
+          "    const pattern = new RegExp(\r",
+          "        `<(?:[\\\\w.-]+:)?${element}(?:\\\\s[^>]*)?>([^<]*)<\\\\/(?:[\\\\w.-]+:)?${element}>`\r",
+          "    );\r",
+          "\r",
+          "    const match = body.match(pattern);\r",
+          "    return match ? match[1].trim() : null;\r",
+          "}\r",
+          "\r",
+          "// Kontrollerer HTTP-status og SOAP-svaret\r",
+          "pm.test(pm.info.requestName, function () {\r",
+          "    pm.expect(expected, \"Ukendt test\").to.exist;\r",
+          "\r",
+          "    pm.response.to.have.status(expected[0]);\r",
+          "\r",
+          "    if (expected[1]) {\r",
+          "        const pattern = new RegExp(\r",
+          "            `<(?:[\\\\w.-]+:)?${expected[1]}(?=[\\\\s>])`\r",
+          "        );\r",
+          "        pm.expect(body).to.match(pattern);\r",
+          "    } else {\r",
+          "        pm.expect(body.trim()).to.equal(\"\");\r",
+          "    }\r",
+          "\r",
+          "    Object.entries(expected[2]).forEach(([element, value]) => {\r",
+          "        pm.expect(getXmlValue(element), element).to.equal(value);\r",
+          "    });\r",
+          "});"
+        ],
+        "type": "text/javascript"
+      }
+    }
+  ]
+}
